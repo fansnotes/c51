@@ -1,0 +1,19 @@
+# 构建目录
+build/
+
+# SDCC 构建产物
+*.ihx
+*.hex
+*.bin
+*.rel
+*.asm
+*.lst
+*.map
+*.mem
+*.adb
+*.cdb
+*.omf
+
+# CMake / IDE
+compile_commands.json
+.vscode/
