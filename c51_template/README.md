@@ -138,6 +138,27 @@ Disconnected!
 | 换串口后烧录失败 | 用 `-DSTCGAL_PORT=...` 重新配置（见"串口变量化"） |
 | 改了工具链文件不生效 | 删除 `build/` 重新 `cmake ..` |
 
-## 七、致谢
+## 七、致谢与资料
+
+### 工程结构参考
 
 本工程的 CMake + SDCC 工程结构参考了 [mgoblin/sdcc8051_cmake](https://github.com/mgoblin/sdcc8051_cmake)，在此致谢。
+
+### 开发板资料与社区
+
+- **普中官方论坛**：<https://www.bilibili.com/read/cv23681775/?spm_id_from=333.999.0.0>
+  里面有各开发板的配套资料；也可以扫描实验箱盖子内侧的二维码下载对应资料包。
+- **普中科技各型号开发板资料链接**：<http://www.prechin.cn/gongsixinwen/208.html>
+- 使用上遇到问题时，建议先在论坛里搜索答案——要学会自己找答案；实在找不到的，再到论坛提问。
+
+### 教程参考
+
+1. 江协科技（同样使用普中科技的板子，但基于 Windows + Keil5）：<https://www.bilibili.com/video/BV1Mb411e7re/?spm_id_from=333.337.search-card.all.click>
+2. 普中科技官方（上）：<https://www.bilibili.com/video/BV1RB4y1i71i/?spm_id_from=333.337.search-card.all.click>
+3. 普中科技官方（下）：<https://www.bilibili.com/video/BV1jt4y1b7io/?spm_id_from=333.788.recommend_more_video.0&trackid=web_related_0.router-related-2589621-48s8n.1797154484372.593>
+
+### 声明
+
+- 作者使用的板子型号：c51 单片机，普中 A2。
+- 作者与普中科技没有任何关系。
+- `reference/` 中的参考资料均源于购买板子时附赠的资料，如有侵权请联系作者移除。
