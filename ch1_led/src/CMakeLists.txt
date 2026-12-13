@@ -1,5 +1,5 @@
-# 固件目标：main.c + homework.c -> main.ihx -> main.hex / main.bin
-add_executable(main main.c homework.c)
+# 固件目标：main.c + homework.c + delay.c -> main.ihx -> main.hex / main.bin
+add_executable(main main.c homework.c delay.c)
 
 target_include_directories(main PRIVATE "${CMAKE_SOURCE_DIR}/include")
 

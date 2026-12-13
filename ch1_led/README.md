@@ -1,139 +1,168 @@
-# ch1_led
+# ch1_led：STC89C52RC 点灯作业工程
 
-基于 **CMake + SDCC** 的 STC89C52RC 点灯工程：上电后 RP9 的第 1 颗 LED（D1，接 P2^0，低电平有效）每 500ms 亮灭交替闪烁。
+本工程基于 `c51_template`，用于完成并记录 2026-12-13 的四道点灯家庭作业。当前 `main.c` 演示作业 4（水流灯），作业 3 的调用以注释形式保留，方便切换。
 
-工程结构参考 [mgoblin/sdcc8051_cmake](https://github.com/mgoblin/sdcc8051_cmake)。在 Ubuntu 上验证，同时支持 macOS 与 Windows。本文所有 `<...>` 为占位符，按你的环境替换。
+## 一、硬件前提
 
-## 目录结构
+D1~D8 分别接在 P2.0~P2.7，LED 采用共阳接法，因此：
 
+- 低电平点亮，高电平熄灭；
+- `Dn = 0` 亮，`Dn = 1` 灭；
+- `include/homework.h` 中定义 `LIGHT 0`、`DARK 1`。
+
+## 二、家庭作业总览
+
+| 作业 | 函数 | 目标 | 关键点 |
+|---|---|---|---|
+| 作业 1 | `LightD8(void)` | 点亮一盏灯 D8 | 用 `P2_7` 位寻址，只控制一位 |
+| 作业 2 | `LightD1D8Interval(void)` | 交替亮灯 | `P2 = 0xAA`，整体写端口 |
+| 作业 3 | `LightFlashAlternately(uint16_t times)` | 两种图案交替闪烁 | `0xAA` / `0x55` 加延时 |
+| 作业 4 | `LightWaterfall(uint16_t times)` | D1~D8 流水灯 | `static` 保存状态，单 0 循环左移 |
+
+### 作业 1：点亮一盏灯（D8）
+
+目标是练习位寻址：P2 是 8 位端口，而 `P2_7` 是其中第 7 位，对应 D8。按低电平点亮的前提，要点亮 D8 应输出 `LIGHT`（0）。这里的关键是**只改一位，不影响其他 LED**。
+
+> 注意：`P2` 和 `P2_0` 的地址数值都可能写成 `0xA0`，但前者是字节地址，后者是位地址，不能互换。
+
+### 作业 2：交替亮灯
+
+核心代码：
+
+```c
+P2 = 0xAA;
 ```
+
+`0xAA = 1010 1010`。低电平点亮，所以 P2.0、P2.2、P2.4、P2.6 对应的 D1、D3、D5、D7 亮，其余灭。
+
+这里也说明为什么不能写 `P2_0 = 0xAA;`：`P2_0` 只有 1 位，赋值 `0xAA` 不会写入整个端口，只会按“非零即真”处理并影响 P2.0 一位。
+
+### 作业 3：交替闪烁
+
+函数在不同图案之间切换，并由内部延时模块控制停留时间：
+
+```c
+P2 = 0xAA;
+delay_ms(times);
+
+P2 = 0x55;
+delay_ms(times);
+```
+
+`0x55 = 0101 0101`，是 `0xAA` 的反相图案，因此两组灯会轮流亮。
+
+### 作业 4：水流灯
+
+目标状态序列：
+
+```text
+0xFE -> 0xFD -> 0xFB -> 0xF7 -> 0xEF -> 0xDF -> 0xBF -> 0x7F -> 0xFE -> ...
+```
+
+对应 D1 → D2 → … → D8 → D1 循环。关键实现：
+
+```c
+void LightWaterfall(uint16_t times)
+{
+    static uint8_t s = 0xFF;
+
+    s = (uint8_t)((s << 1) | 1);
+
+    if (s == 0xFF)
+    {
+        s = 0xFE;
+    }
+
+    P2 = s;
+    delay_ms(times);
+}
+```
+
+要点：
+
+- `static uint8_t s` 跨调用保持状态，避免按值参数每次重置；
+- `(s << 1) | 1` 保证任意时刻只有一个位为 0，即只亮一盏灯；
+- 当 `s == 0xFF` 时重置为 `0xFE`，让 D8 之后回到 D1。
+
+当前 `main.c`：
+
+```c
+void main(void)
+{
+    while (1)
+    {
+        // 作业3演示
+        // LightFlashAlternately(1000);
+
+        // 作业4演示
+        LightWaterfall(1000);
+    }
+}
+```
+
+## 三、今日学到的东西
+
+- `uint8_t`、`uint16_t` 等定宽整数类型需要 `<stdint.h>`。
+- 要区分端口整体赋值（`P2`）和位赋值（`P2_7`）。
+- 低电平点亮的板子，判断位模式必须按“0 亮 1 灭”理解。
+- 按值传递的参数无法在函数内部持久化；需要跨调用保存状态时，`static` 是简单有效的办法。
+- 作业 4 的状态维护比“记住一个固定值”更重要，要理解状态如何演进和回绕。
+
+## 四、延时模块（内部提供）
+
+`include/delay.h` 和 `src/delay.c` 是工程内部的延时模块，对外提供 `delay_ms()` 和 `delay_us()`，供作业定时使用。它们是阻塞式、近似延时，细节由模块内部封装，这里不展开。作业 3 和作业 4 只需要调用 `delay_ms(times)`。
+
+## 五、目录结构
+
+```text
 ch1_led/
-├── CMakeLists.txt          # 顶层配置（引入工具链、项目定义）
-├── toolchain-SDCC.cmake    # SDCC 交叉编译工具链（自动定位 SDCC）
+├── CMakeLists.txt
+├── toolchain-SDCC.cmake
 ├── cmake/
-│   └── pack_ihx.cmake      # 跨平台 .ihx -> .hex/.bin 转换脚本
-├── include/                # 头文件目录（预留）
+│   └── pack_ihx.cmake
+├── include/
+│   ├── homework.h          # 作业函数声明与 LED 电平宏
+│   └── delay.h             # 内部延时接口
 ├── src/
-│   ├── CMakeLists.txt      # 固件目标、flash 烧录目标（解释器/串口可配置）
-│   └── main.c              # 500ms 闪烁源码
+│   ├── CMakeLists.txt      # 固件目标与 flash 目标
+│   ├── main.c              # 演示入口（当前演示作业 4）
+│   ├── homework.c          # 作业 1~4 实现
+│   └── delay.c             # 内部延时实现
 ├── tools/
-│   └── stcgal_patch.py     # stcgal DTR 时序补丁（随工程自带）
-└── build/                  # 构建目录（生成，已 gitignore）
+│   └── stcgal_patch.py
+└── build/                  # 构建产物（生成，已忽略）
 ```
 
-## 一、安装依赖
+## 六、构建与烧录
 
-需要三样：**CMake**、**SDCC**（编译器）、**Python3 + stcgal + pyserial**（烧录）。
+依赖 CMake、SDCC、Python3 + stcgal + pyserial，安装与跨平台说明可参考 `c51_template/README.md`。
 
-| 依赖 | Ubuntu / Debian | macOS (Homebrew) | Windows |
-|------|----------------|------------------|---------|
-| CMake | `sudo apt install cmake` | `brew install cmake` | [官网安装包](https://cmake.org/download/)，勾选加入 PATH |
-| SDCC | `sudo apt install sdcc` | `brew install sdcc` | [官网安装包](https://sdcc.sourceforge.net/) 或 `scoop install sdcc`，把 `bin` 加入 PATH |
-| Python3 | 系统自带 | `brew install python` | [官网安装包](https://www.python.org/)，勾选加入 PATH |
-| 烧录库 | `pip3 install --user stcgal pyserial` | `python3 -m pip install stcgal pyserial` | `pip install stcgal pyserial` |
-| 串口权限 | `sudo usermod -aG dialout $USER` 后重新登录 | 无需 | 无需 |
-
-> Ubuntu 23.04+ 若 pip 提示 externally-managed-environment，改用虚拟环境：
-> `python3 -m venv ~/.venvs/stcgal && source ~/.venvs/stcgal/bin/activate && pip install stcgal pyserial`
-> 然后把该环境的 Python 传给 `STCGAL_PYTHON`（见"自定义配置"）。
-
-**验证安装**：
-
-| 命令 | 作用 | 成功表现 |
-|------|------|---------|
-| `cmake --version` | 检查 CMake | 输出版本号 |
-| `sdcc --version` | 检查编译器 | 输出 SDCC 版本与 mcs51 支持 |
-| `python3 -c "import stcgal, serial; print('ok')"` | 检查烧录库（Windows 用 `python`） | 输出 `ok` |
-
-## 二、命令速查表
-
-以下命令均在 `ch1_led/` 目录下执行（构建命令在 `build/` 子目录）。
-
-### 构建与烧录命令
-
-| 功能 | 命令 | 说明 |
-|------|------|------|
-| 进入构建目录 | `cd ch1_led/build` | 首次需先 `mkdir -p ch1_led/build` |
-| 首次/重新配置 | `cmake ..` | 生成构建规则；改了 CMake 配置后需重跑 |
-| 自定义配置 | `cmake -DSTCGAL_PYTHON=<python> -DSTCGAL_PORT=<串口> ..` | 覆盖解释器与串口（见下节） |
-| 编译固件 | `make` | 生成 `build/src/main.hex`、`main.bin` |
-| 一键烧录 | `make flash` | 自动先编译，再经 DTR 补丁调用 stcgal 写入 MCU |
-| 只重新烧录 | `make flash` | 源码没改时直接烧录已有固件（依赖目标会检查是否需要重编） |
-| 改工具链后重配 | `rm -rf build && mkdir build && cd build && cmake ..` | 工具链文件仅在首次配置时加载 |
-
-### 可配置项（CMake 缓存变量，用 `-D` 覆盖，无需改源码）
-
-| 变量 | 功能 | 默认值 | 覆盖示例 |
-|------|------|--------|---------|
-| `STCGAL_PYTHON` | 装了 stcgal/pyserial 的 Python 解释器 | 自动探测到的 Python3 | `-DSTCGAL_PYTHON=~/.venvs/stcgal/bin/python` |
-| `STCGAL_PORT` | 烧录串口 | `/dev/ttyUSB0` | `-DSTCGAL_PORT=COM3` |
-| `SDCC_LOCATION` | SDCC 工具目录（可选，通常自动定位） | 从 PATH 中的 sdcc 推导 | `-DSDCC_LOCATION=/opt/sdcc/bin` |
-
-配置写入 `CMakeCache.txt`，后续免重复指定；换配置时重新带 `-D` 即可。
-
-### 串口变量化（串口可能变化）
-
-串口名因系统与设备而异，**不要改源码**，只用 `STCGAL_PORT` 指定：
-
-| 系统 | 常见串口名 | 查看方法 | 配置示例 |
-|------|-----------|---------|---------|
-| Linux | `/dev/ttyUSB0`、`/dev/ttyUSB1`、`/dev/ttyACM0` | `ls /dev/ttyUSB* /dev/ttyACM*` | `cmake -DSTCGAL_PORT=/dev/ttyUSB1 ..` |
-| macOS | `/dev/cu.usbserial-*`、`/dev/cu.wchusbserial*` | `ls /dev/cu.*` | `cmake -DSTCGAL_PORT=/dev/cu.usbserial-1410 ..` |
-| Windows | `COM3`、`COM4` … | 设备管理器 → 端口 (COM 和 LPT) | `cmake -DSTCGAL_PORT=COM3 ..` |
-
-换串口后直接 `make flash` 即使用新端口。
-
-## 三、构建
+在 `ch1_led/` 目录下执行：
 
 ```bash
-cd ch1_led/build
+mkdir -p build
+cd build
 cmake ..
 make
 ```
 
-产物位于 `build/src/`：
-
-| 产物 | 说明 |
-|------|------|
-| `main.ihx` | SDCC 链接输出 |
-| `main.hex` | Intel HEX（烧录用） |
-| `main.bin` | 二进制镜像 |
-
-## 四、烧录
+生成 `build/src/main.hex`、`main.bin`。烧录：
 
 ```bash
-cd ch1_led/build
 make flash
 ```
 
-`flash` 目标先确保固件最新（依赖 `main`），再通过 `tools/stcgal_patch.py` 调用 stcgal，自动完成 **DTR 下降沿**冷启动复位——**无需手动按复位键或拔插 USB**。
+`make flash` 会通过 `tools/stcgal_patch.py` 修正 stcgal 的 DTR 时序，适配本板的冷启动下载电路。串口和设备解释器可用 CMake 变量覆盖：
 
-成功标志（终端依次出现）：
-
-```
-Target model:  Name: STC89C52RC/LE52RC
-Writing flash: ...
-Disconnected!
+```bash
+cmake -DSTCGAL_PORT=/dev/ttyUSB0 -DSTCGAL_PYTHON=python3 ..
 ```
 
-烧录完成后，D1 每 500ms 亮灭交替。
-
-### 为何自带补丁
-
-裸 stcgal 1.10 的 `Stc89Protocol` 使用 DTR 上升沿，而本板（普中一键下载电路）要求 **DTR 下降沿**，裸烧录会卡在 `Waiting for MCU`。`stcgal_patch.py` 在内存中修正时序与一个 `connect()` 传参 bug，不修改已安装的 stcgal 源码，跨平台一致生效。详见同仓库 `../exs/STC89C52RC点灯与烧录经验总结.md`（若随仓库分发）。
-
-## 五、硬件连接
-
-- LED D1 经 RP9 排阻接 P2^0，共阳接法（阳极经排阻接 VCC、阴极接 P2^0），**低电平点亮**。
-- 若实测为高电平点亮，将 `src/main.c` 中 `P2 &= 0xFE` 与 `P2 |= 0x01` 对调后重新构建烧录。
-
-## 六、常见问题
+## 七、常见问题
 
 | 现象 | 处理 |
 |------|------|
-| `No module named stcgal` | `STCGAL_PYTHON` 未指向装了 stcgal 的环境，用 `-D` 指定 |
-| 卡在 `Waiting for MCU` | 确认补丁被调用（日志有 `DTR falling edge`）；裸 stcgal 才会卡 |
-| `Permission denied`（串口） | Linux 执行 `sudo usermod -aG dialout $USER` 后重新登录 |
-| 找不到 sdcc / packihx | 确认 SDCC 已加入 PATH，或用 `-DSDCC_LOCATION=<dir>` 指定 |
-| 换串口后烧录失败 | 用 `-DSTCGAL_PORT=...` 重新配置（见"串口变量化"） |
-| 改了工具链文件不生效 | 删除 `build/` 重新 `cmake ..` |
+| 卡在 `Waiting for MCU` | 确认 `make flash` 调用了 DTR 时序补丁 |
+| `No module named stcgal` | 用 `-DSTCGAL_PYTHON=<python>` 指向装有 stcgal 的环境 |
+| 串口权限不足 | Linux 执行 `sudo usermod -aG dialout $USER` 后重新登录 |
+| 改了工具链不生效 | 删除 `build/` 后重新 `cmake ..` |
