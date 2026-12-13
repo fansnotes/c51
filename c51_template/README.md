@@ -138,12 +138,6 @@ Disconnected!
 | 换串口后烧录失败 | 用 `-DSTCGAL_PORT=...` 重新配置（见"串口变量化"） |
 | 改了工具链文件不生效 | 删除 `build/` 重新 `cmake ..` |
 
-## 七、开源协议
-
-本工程采用 **MIT License** 开源，详见根目录的 [`LICENSE`](LICENSE) 文件。
-
-> 提示：`LICENSE` 中的版权所有者当前为占位符 `Copyright (c) 2026 <Your Name>`，正式开源前请把它替换为你的实际名称（或组织名）。
-
-## 八、致谢
+## 七、致谢
 
 本工程的 CMake + SDCC 工程结构参考了 [mgoblin/sdcc8051_cmake](https://github.com/mgoblin/sdcc8051_cmake)，在此致谢。
