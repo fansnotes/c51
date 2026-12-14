@@ -35,9 +35,34 @@ c51_template/
 | 烧录库 | `pip3 install --user stcgal pyserial` | `python3 -m pip install stcgal pyserial` | `pip install stcgal pyserial` |
 | 串口权限 | `sudo usermod -aG dialout $USER` 后重新登录 | 无需 | 无需 |
 
-> Ubuntu 23.04+ 若 pip 提示 externally-managed-environment，改用虚拟环境：
-> `python3 -m venv ~/.venvs/stcgal && source ~/.venvs/stcgal/bin/activate && pip install stcgal pyserial`
-> 然后把该环境的 Python 传给 `STCGAL_PYTHON`（见"自定义配置"）。
+> Ubuntu / Debian 23.04+ 若 pip 提示 externally-managed-environment，建议改用虚拟环境：
+>
+> ```bash
+> python3 -m venv .venv
+> source .venv/bin/activate
+> python -m pip install stcgal pyserial
+> ```
+>
+> macOS 建议先用 Homebrew 安装 Python3，再创建项目内虚拟环境：
+>
+> ```bash
+> brew install python        # 若尚未安装 Python3
+> python3 -m venv .venv
+> source .venv/bin/activate
+> python -m pip install stcgal pyserial
+> ```
+>
+> Windows 可创建项目内虚拟环境：
+>
+> ```powershell
+> python -m venv .venv
+> .venv\Scripts\activate
+> python -m pip install stcgal pyserial
+> ```
+>
+> 也可以创建在固定位置，例如 Linux/macOS 的 `~/.venvs/stcgal`、Windows 的 `%USERPROFILE%\.venvs\stcgal`。只要虚拟环境已经激活，CMake 会自动优先使用它。
+>
+> Python 官方虚拟环境教程参考：[Python venv 教程（中文）](https://docs.python.org/zh-cn/3.13/tutorial/venv.html)。
 
 **验证安装**：
 
@@ -45,7 +70,29 @@ c51_template/
 |------|------|---------|
 | `cmake --version` | 检查 CMake | 输出版本号 |
 | `sdcc --version` | 检查编译器 | 输出 SDCC 版本与 mcs51 支持 |
-| `python3 -c "import stcgal, serial; print('ok')"` | 检查烧录库（Windows 用 `python`） | 输出 `ok` |
+| `python -c "import stcgal, serial; print('ok')"` | 检查当前 Python 是否能用于烧录 | 输出 `ok` |
+
+### Python 解释器与虚拟环境策略（跨平台）
+
+`make flash` 使用的 Python 解释器由 CMake 在**配置阶段**解析并固化到 `STCGAL_PYTHON`。解析优先级如下：
+
+1. `STCGAL_PYTHON_OVERRIDE`：手动指定，优先级最高；
+2. 已激活的虚拟环境：`VIRTUAL_ENV` 或 `CONDA_PREFIX`；
+3. 项目内 `.venv`：Windows 为 `.venv/Scripts/python.exe`，Ubuntu/Debian 与 macOS 为 `.venv/bin/python`；
+4. 系统环境：Windows 查找 `python`，Ubuntu/Debian 与 macOS 查找 `python3` 或 `python`。
+
+每个候选解释器都会被检查是否能同时导入 `stcgal` 和 `serial`，只有真正可用的解释器才会被采用。
+
+macOS 补充说明：Homebrew 安装的 Python3 通常位于 `/opt/homebrew/bin/python3`（Apple Silicon）或 `/usr/local/bin/python3`（Intel）。只要该路径在 `PATH` 中，CMake 就能自动找到；若需要手动指定，可使用 `-DSTCGAL_PYTHON_OVERRIDE=<python路径>`。
+
+行为约定：
+
+- 有可用虚拟环境时，优先使用虚拟环境，配置日志会显示 `Flash Python [virtual environment]`；
+- 没有可用虚拟环境但系统 Python 可用时，会使用系统环境，同时输出一条建议：优先使用虚拟环境；
+- 虚拟环境存在但缺少依赖时，会先尝试系统环境；
+- 如果虚拟环境和系统环境都不可用，CMake 会报错并建议创建/激活虚拟环境并安装 `stcgal pyserial`。
+
+这种方式同时适配 Windows、Ubuntu/Debian 和 macOS，也避免只在终端里激活 venv、但 `make flash` 仍使用旧缓存解释器的问题。
 
 ## 二、命令速查表
 
@@ -56,8 +103,8 @@ c51_template/
 | 功能 | 命令 | 说明 |
 |------|------|------|
 | 进入构建目录 | `cd c51_template/build` | 首次需先 `mkdir -p c51_template/build` |
-| 首次/重新配置 | `cmake ..` | 生成构建规则；改了 CMake 配置后需重跑 |
-| 自定义配置 | `cmake -DSTCGAL_PYTHON=<python> -DSTCGAL_PORT=<串口> ..` | 覆盖解释器与串口（见下节） |
+| 首次/重新配置 | `cmake ..` | 生成构建规则；改了 CMake 配置、切换虚拟环境或改串口后需重跑 |
+| 自定义配置 | `cmake -DSTCGAL_PYTHON_OVERRIDE=<python> -DSTCGAL_PORT=<串口> ..` | 手动覆盖解释器与串口（见下节） |
 | 编译固件 | `make` | 生成 `build/src/main.hex`、`main.bin` |
 | 一键烧录 | `make flash` | 自动先编译，再经 DTR 补丁调用 stcgal 写入 MCU |
 | 只重新烧录 | `make flash` | 源码没改时直接烧录已有固件（依赖目标会检查是否需要重编） |
@@ -67,11 +114,21 @@ c51_template/
 
 | 变量 | 功能 | 默认值 | 覆盖示例 |
 |------|------|--------|---------|
-| `STCGAL_PYTHON` | 装了 stcgal/pyserial 的 Python 解释器 | 自动探测到的 Python3 | `-DSTCGAL_PYTHON=~/.venvs/stcgal/bin/python` |
+| `STCGAL_PYTHON_OVERRIDE` | 手动指定烧录用 Python，优先级最高 | 空，表示自动解析 | `-DSTCGAL_PYTHON_OVERRIDE=~/.venvs/stcgal/bin/python` |
+| `STCGAL_PYTHON` | 自动解析后的最终解释器，写入 `CMakeCache.txt` | 按上面的策略自动选择 | 不建议手动传，使用 `STCGAL_PYTHON_OVERRIDE` |
 | `STCGAL_PORT` | 烧录串口 | `/dev/ttyUSB0` | `-DSTCGAL_PORT=COM3` |
 | `SDCC_LOCATION` | SDCC 工具目录（可选，通常自动定位） | 从 PATH 中的 sdcc 推导 | `-DSDCC_LOCATION=/opt/sdcc/bin` |
 
-配置写入 `CMakeCache.txt`，后续免重复指定；换配置时重新带 `-D` 即可。
+### CMake 使用注意事项
+
+- **切换虚拟环境后先重新配置**：激活新的 venv 后执行 `cmake ..`，让 CMake 重新解析 `STCGAL_PYTHON`。
+- **不要只激活 venv 而不重配**：`make flash` 使用的是 CMakeCache 里的绝对路径，不会因为终端当前 PATH 改变而自动更新。
+- **不要直接改 `CMakeCache.txt`**：需要固定解释器时用 `-DSTCGAL_PYTHON_OVERRIDE=<绝对或可用路径>`。
+- **取消手动覆盖**：使用 `cmake -U STCGAL_PYTHON_OVERRIDE ..`，之后恢复自动解析。
+- **只装了 `py` 启动器的 Windows 环境**：建议创建 `.venv` 并使用其中的 `python.exe`，或通过 `STCGAL_PYTHON_OVERRIDE` 指定一个可导入 `stcgal`、`serial` 的解释器。
+- **配置结果可查看**：配置日志会输出 `Flash Python [来源]: 路径`，来源包括 `manual override`、`virtual environment`、`system environment`。
+
+配置写入 `CMakeCache.txt`，后续免重复指定；换配置时重新带 `-D` 或按上面的说明取消覆盖即可。
 
 ### 串口变量化（串口可能变化）
 
