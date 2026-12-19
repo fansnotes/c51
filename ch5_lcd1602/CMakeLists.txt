@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.19)
+
+set(CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+file(REAL_PATH "toolchain-SDCC.cmake" CMAKE_TOOLCHAIN_FILE EXPAND_TILDE)
+
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+project(ch5_lcd1602 LANGUAGES ASM C)
+
+set(CMAKE_C_STANDARD 23)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+
+add_subdirectory("src")
