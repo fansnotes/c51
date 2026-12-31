@@ -1,0 +1,6 @@
+# 一键环境脚本创建的虚拟环境
+.venv/
+
+# Python 缓存
+__pycache__/
+*.pyc
