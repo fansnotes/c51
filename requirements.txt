@@ -1,0 +1,3 @@
+# 烧录工具链 Python 依赖（由 scripts/setup.py 安装到仓库 .venv）
+stcgal==1.10
+pyserial==3.5
