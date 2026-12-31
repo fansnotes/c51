@@ -2,7 +2,7 @@
 
 本工程基于 `c51_template` 创建，用于 2026-12-15 的数码管显示任务。当前已完成两项作业：数码管单显示与数码管多显示。代码以当前项目源码为准，文档只说明现有实现，不修改源码。
 
-构建与烧录方式沿用模板：CMake + SDCC 编译，stcgal 一键烧录，并自带 DTR 时序补丁。
+构建与烧录方式沿用模板：CMake + SDCC 编译，`make flash` 手动冷启动（通用），`make flash-auto` 自动断电重启（仅参考板这类带一键下载电路的板子）。
 
 ## 一、硬件前提与端口映射
 
@@ -127,9 +127,6 @@ void main(void)
 ```text
 ch3_led-digit/
 ├── CMakeLists.txt
-├── toolchain-SDCC.cmake
-├── cmake/
-│   └── pack_ihx.cmake
 ├── include/
 │   ├── homework.h          # 数码管函数声明与端口宏
 │   └── delay.h             # 内部延时接口
@@ -138,10 +135,10 @@ ch3_led-digit/
 │   ├── main.c              # 演示入口，当前调用均注释
 │   ├── homework.c          # 数码管显示实现
 │   └── delay.c             # 内部延时实现
-├── tools/
-│   └── stcgal_patch.py
 └── build/                  # 构建产物（生成，已忽略）
 ```
+
+共享工具链与烧录补丁位于仓库根 `tools/`，一键环境配置脚本位于 `scripts/setup.py`。
 
 新增源码时：`.c` 放 `src/` 并加入 `src/CMakeLists.txt` 的 `add_executable(main ...)`；`.h` 放 `include/`。
 
@@ -172,4 +169,4 @@ cmake -DSTCGAL_PYTHON_OVERRIDE=<python路径> -DSTCGAL_PORT=<串口> ..
 
 切换虚拟环境后重新执行 `cmake ..` 即可。虚拟环境可参考 [Python venv 教程（中文）](https://docs.python.org/zh-cn/3.13/tutorial/venv.html)。
 
-`make flash` 会通过 `tools/stcgal_patch.py` 修正 stcgal 的 DTR 时序，适配本板的冷启动下载电路。
+`make flash` 固定走**手动冷启动**：看到 `Waiting for MCU` 时给板子断电再上电，适用于所有 STC89 板子。本仓库参考板（普中 A2）带一键下载电路，可用 `make flash-auto` 自动断电重启（等同 `python3 scripts/setup.py --flash <工程>`），免去手动操作。

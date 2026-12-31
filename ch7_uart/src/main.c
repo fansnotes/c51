@@ -16,7 +16,7 @@ void main(void)
     while (1)
     {
         /* 作业 1：仅发送，每秒递增一个十六进制字节 */
-        // UART_SendIncrement();
+        UART_SendIncrement();
 
         /* 作业 2：接收 1 字节控制 LED，并回写该指令 */
         // UART_ControlLed();

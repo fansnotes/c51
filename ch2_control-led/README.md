@@ -2,7 +2,7 @@
 
 本工程基于 `c51_template` 创建，用于完成 2026-12-14 的四道按键控制 LED 作业。当前代码已包含作业 1~4 的全部实现；`src/main.c` 中四个调用均以注释形式保留，默认没有启用任何演示。需要演示某个作业时，取消对应函数前的注释即可。
 
-构建与烧录方式沿用模板：CMake + SDCC 编译，stcgal 一键烧录，并自带 DTR 时序补丁。
+构建与烧录方式沿用模板：CMake + SDCC 编译，`make flash` 手动冷启动（通用），`make flash-auto` 自动断电重启（仅参考板这类带一键下载电路的板子）。
 
 ## 一、硬件前提与引脚约定
 
@@ -178,9 +178,6 @@ void delay_us(uint16_t us);
 ```text
 ch2_control-led/
 ├── CMakeLists.txt
-├── toolchain-SDCC.cmake
-├── cmake/
-│   └── pack_ihx.cmake
 ├── include/
 │   ├── homework.h          # 作业函数声明与硬件宏
 │   └── delay.h             # 内部延时接口
@@ -189,10 +186,10 @@ ch2_control-led/
 │   ├── main.c              # 演示入口，当前四个作业均注释
 │   ├── homework.c          # 作业 1~4 实现
 │   └── delay.c             # 内部延时实现
-├── tools/
-│   └── stcgal_patch.py
 └── build/                  # 构建产物（生成，已忽略）
 ```
+
+共享工具链与烧录补丁位于仓库根 `tools/`，一键环境配置脚本位于 `scripts/setup.py`。
 
 ## 六、构建与烧录
 
@@ -228,7 +225,7 @@ cmake -DSTCGAL_PYTHON_OVERRIDE=<python路径> -DSTCGAL_PORT=<串口> ..
 
 如果回退到系统 Python，CMake 仍会完成配置，但会提示建议优先使用虚拟环境。切换虚拟环境后重新执行 `cmake ..` 即可。
 
-`make flash` 会通过 `tools/stcgal_patch.py` 修正 stcgal 的 DTR 时序，适配本板的冷启动下载电路。
+`make flash` 固定走**手动冷启动**：看到 `Waiting for MCU` 时给板子断电再上电，适用于所有 STC89 板子。本仓库参考板（普中 A2）带一键下载电路，可用 `make flash-auto` 自动断电重启（等同 `python3 scripts/setup.py --flash <工程>`），免去手动操作。
 
 ## 七、常见问题
 

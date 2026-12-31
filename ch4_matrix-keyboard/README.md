@@ -2,7 +2,7 @@
 
 基于 `c51_template` 创建的 STC89C52RC 矩阵键盘工程，用于 2026-12-16 的矩阵键盘学习与家庭作业整理。当前工程已实现 4x4 矩阵键盘扫描、按键宏映射、二进制键值显示和整数计算器。
 
-构建与烧录方式沿用模板：CMake + SDCC 编译，stcgal 一键烧录，并自带 DTR 时序补丁。
+构建与烧录方式沿用模板：CMake + SDCC 编译，`make flash` 手动冷启动（通用），`make flash-auto` 自动断电重启（仅参考板这类带一键下载电路的板子）。
 
 ## 当前状态
 
@@ -36,9 +36,6 @@ void main(void)
 ```text
 ch4_matrix-keyboard/
 ├── CMakeLists.txt          # 顶层配置（引入工具链、项目定义）
-├── toolchain-SDCC.cmake    # SDCC 交叉编译工具链
-├── cmake/
-│   └── pack_ihx.cmake      # .ihx -> .hex / .bin 转换脚本
 ├── include/
 │   ├── delay.h             # 延时模块接口（工程内部提供）
 │   └── homework.h          # 按键宏、作业接口与硬件语义
@@ -47,10 +44,10 @@ ch4_matrix-keyboard/
 │   ├── delay.c             # 延时模块实现（工程内部提供）
 │   ├── homework.c          # 两个作业的实现
 │   └── main.c              # 主循环与演示入口
-├── tools/
-│   └── stcgal_patch.py     # stcgal DTR 时序补丁
 └── build/                  # 构建目录（生成，已忽略）
 ```
+
+共享工具链与烧录补丁位于仓库根 `tools/`，一键环境配置脚本位于 `scripts/setup.py`。
 
 新增源码时：`.c` 放 `src/` 并加入 `src/CMakeLists.txt` 的 `add_executable(main ...)`；`.h` 放 `include/`，源码里直接 `#include "xxx.h"` 即可。
 
@@ -219,4 +216,4 @@ make flash
 cmake -DSTCGAL_PYTHON_OVERRIDE=<python路径> -DSTCGAL_PORT=<串口> ..
 ```
 
-`make flash` 会通过 `tools/stcgal_patch.py` 修正 stcgal 的 DTR 时序，适配本板的冷启动下载电路。
+`make flash` 固定走**手动冷启动**：看到 `Waiting for MCU` 时给板子断电再上电，适用于所有 STC89 板子。本仓库参考板（普中 A2）带一键下载电路，可用 `make flash-auto` 自动断电重启（等同 `python3 scripts/setup.py --flash <工程>`），免去手动操作。

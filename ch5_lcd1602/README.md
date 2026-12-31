@@ -2,7 +2,7 @@
 
 基于 `c51_template` 创建的 STC89C52RC LCD1602 工程，用于 LCD1602 液晶显示的学习与实验。(PS:当前设备为外设，故仅作扩展了解)
 
-构建与烧录方式沿用模板：CMake + SDCC 编译，stcgal 一键烧录，并自带 DTR 时序补丁。完整的依赖安装、命令速查、虚拟环境与串口配置说明见 [`c51_template/README.md`](../c51_template/README.md)。
+构建与烧录方式沿用模板：CMake + SDCC 编译，`make flash` 手动冷启动（通用），`make flash-auto` 自动断电重启（仅参考板这类带一键下载电路的板子）。完整的依赖安装、命令速查、虚拟环境与串口配置说明见 [`c51_template/README.md`](../c51_template/README.md)。
 
 ## LCD1602演示
 
@@ -124,9 +124,6 @@ LCDShowString(1, 1, "hello world");
 ```text
 ch5_lcd1602/
 ├── CMakeLists.txt          # 顶层配置（项目名 ch5_lcd1602，引入工具链）
-├── toolchain-SDCC.cmake    # SDCC 交叉编译工具链
-├── cmake/
-│   └── pack_ihx.cmake      # .ihx -> .hex / .bin 转换脚本
 ├── include/
 │   ├── homework.h          # 引脚/指令码宏与显示接口声明
 │   └── delay.h             # 延时模块接口
@@ -135,10 +132,10 @@ ch5_lcd1602/
 │   ├── homework.c          # 4 个辅助函数与各显示函数实现
 │   ├── delay.c             # 延时模块实现
 │   └── main.c              # 上电显示 "hello world"
-├── tools/
-│   └── stcgal_patch.py     # stcgal DTR 时序补丁
 └── build/                  # 构建目录（生成，已 gitignore）
 ```
+
+共享工具链与烧录补丁位于仓库根 `tools/`，一键环境配置脚本位于 `scripts/setup.py`。
 
 新增源码时：`.c` 放 `src/` 并加入 `src/CMakeLists.txt` 的 `add_executable(main ...)`；`.h` 放 `include/`，源码里直接 `#include "xxx.h"` 即可。
 

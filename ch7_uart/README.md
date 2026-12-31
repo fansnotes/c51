@@ -133,19 +133,16 @@ if ((overflow == 0U) && (count == 1U))
 ```text
 ch7_uart/
 ├── CMakeLists.txt          # 顶层配置（项目名 ch7_uart，引入工具链）
-├── toolchain-SDCC.cmake    # SDCC 交叉编译工具链
-├── cmake/
-│   └── pack_ihx.cmake      # .ihx -> .hex / .bin 转换脚本
 ├── include/
 │   └── homework.h          # 串口参数宏、接口与 ISR 声明
 ├── src/
 │   ├── CMakeLists.txt      # 固件目标、flash 烧录目标
 │   ├── homework.c          # 串口/T0 中断、发送与两个作业实现
 │   └── main.c              # 主循环入口
-├── tools/
-│   └── stcgal_patch.py     # stcgal DTR 时序补丁
 └── build/                  # 构建目录（生成，已 gitignore）
 ```
+
+共享工具链与烧录补丁位于仓库根 `tools/`，一键环境配置脚本位于 `scripts/setup.py`。
 
 新增源码时：`.c` 放 `src/` 并加入 `src/CMakeLists.txt` 的 `add_executable(main ...)`；`.h` 放 `include/`，源码里直接 `#include "xxx.h"` 即可。
 
@@ -161,6 +158,21 @@ cd ch7_uart/build && make flash
 ```
 
 产物位于 `build/src/`：`main.ihx`、`main.hex`、`main.bin`。
+
+`make flash` 固定走**手动冷启动**：看到 `Waiting for MCU` 时给板子断电再上电，适用于所有 STC89 板子。参考板（普中 A2）带一键下载电路，可用 `make flash-auto` 自动断电重启；不同批次板子 / CH340 驱动的复位极性也可能不同，可换时序：
+
+```bash
+# 参考板：自动断电重启
+cd ch7_uart/build && make flash-auto
+
+# 换极性（仅影响 flash-auto）
+cmake -S ch7_uart -B ch7_uart/build -DSTCGAL_RESET_MODE=dtr-rising
+cd ch7_uart/build && make flash-auto
+```
+
+`STCGAL_RESET_MODE` 支持 `dtr-falling`（默认）、`dtr-rising`、`rts-falling`、`rts-rising`、`dtr-rts`，**仅作用于 `flash-auto`**；也可用 `-DSTCGAL_RESET_CMD='<断电上电命令>'` 交给外部命令处理（两个目标都生效）。详见 [`c51_template/README.md`](../c51_template/README.md) 的"两个烧录目标"。
+
+> 烧录前请**关闭串口助手**，否则端口被占用会导致握手失败。
 
 ## 七、致谢与资料
 

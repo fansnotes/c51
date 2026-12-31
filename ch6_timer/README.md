@@ -181,9 +181,6 @@ if (overflowCount >= TIMER0_OVERFLOWS_PER_STEP)
 ```text
 ch6_timer/
 ├── CMakeLists.txt          # 顶层配置（项目名 ch6_timer，引入工具链）
-├── toolchain-SDCC.cmake    # SDCC 交叉编译工具链
-├── cmake/
-│   └── pack_ihx.cmake      # .ihx -> .hex / .bin 转换脚本
 ├── include/
 │   ├── homework.h          # 硬件映射、定时器初值、接口与 ISR 声明
 │   └── delay.h             # 延时模块接口
@@ -192,10 +189,10 @@ ch6_timer/
 │   ├── homework.c          # 定时器初始化、ISR、按键扫描
 │   ├── delay.c             # 延时模块实现
 │   └── main.c              # 主循环入口
-├── tools/
-│   └── stcgal_patch.py     # stcgal DTR 时序补丁
 └── build/                  # 构建目录（生成，已 gitignore）
 ```
+
+共享工具链与烧录补丁位于仓库根 `tools/`，一键环境配置脚本位于 `scripts/setup.py`。
 
 新增源码时：`.c` 放 `src/` 并加入 `src/CMakeLists.txt` 的 `add_executable(main ...)`；`.h` 放 `include/`，源码里直接 `#include "xxx.h"` 即可。
 
