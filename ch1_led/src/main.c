@@ -14,6 +14,6 @@ void main(void)
         // LightFlashAlternately(1000);
 
         // 作业4演示
-        // LightWaterfall(1000);
+        LightWaterfall(1000);
     }
 }

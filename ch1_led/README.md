@@ -117,9 +117,6 @@ void main(void)
 ```text
 ch1_led/
 ├── CMakeLists.txt
-├── toolchain-SDCC.cmake
-├── cmake/
-│   └── pack_ihx.cmake
 ├── include/
 │   ├── homework.h          # 作业函数声明与 LED 电平宏
 │   └── delay.h             # 内部延时接口
@@ -128,10 +125,10 @@ ch1_led/
 │   ├── main.c              # 演示入口（当前演示作业 4）
 │   ├── homework.c          # 作业 1~4 实现
 │   └── delay.c             # 内部延时实现
-├── tools/
-│   └── stcgal_patch.py
 └── build/                  # 构建产物（生成，已忽略）
 ```
+
+共享工具链与烧录补丁位于仓库根 `tools/`，一键环境配置脚本位于 `scripts/setup.py`。
 
 ## 六、构建与烧录
 
@@ -152,7 +149,7 @@ make
 make flash
 ```
 
-`make flash` 会通过 `tools/stcgal_patch.py` 修正 stcgal 的 DTR 时序，适配本板的冷启动下载电路。串口和设备解释器可用 CMake 变量覆盖：
+`make flash` 固定走**手动冷启动**：看到 `Waiting for MCU` 时给板子断电再上电，适用于所有 STC89 板子。本仓库参考板（普中 A2）带一键下载电路，可用 `make flash-auto` 自动断电重启（等同 `python3 scripts/setup.py --flash <工程>`），免去手动操作。串口和设备解释器可用 CMake 变量覆盖：
 
 ```bash
 cmake -DSTCGAL_PORT=/dev/ttyUSB0 -DSTCGAL_PYTHON=python3 ..
@@ -162,7 +159,7 @@ cmake -DSTCGAL_PORT=/dev/ttyUSB0 -DSTCGAL_PYTHON=python3 ..
 
 | 现象 | 处理 |
 |------|------|
-| 卡在 `Waiting for MCU` | 确认 `make flash` 调用了 DTR 时序补丁 |
+| 卡在 `Waiting for MCU` | `make flash` 需在此时给板子断电再上电（冷启动）；参考板可用 `make flash-auto` 自动复位 |
 | `No module named stcgal` | 用 `-DSTCGAL_PYTHON=<python>` 指向装有 stcgal 的环境 |
 | 串口权限不足 | Linux 执行 `sudo usermod -aG dialout $USER` 后重新登录 |
 | 改了工具链不生效 | 删除 `build/` 后重新 `cmake ..` |
